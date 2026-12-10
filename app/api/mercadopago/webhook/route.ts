@@ -86,6 +86,21 @@ export async function POST(request: Request) {
           ? "cancelled"
           : "payment_processing";
 
+    if (paid && localOrder.status !== "paid") {
+      const committed = await supabaseRequest<boolean>("rpc/commit_rayo_order_inventory", {
+        method: "POST",
+        body: JSON.stringify({ p_order_id: localOrder.id }),
+      });
+      if (!committed) {
+        return NextResponse.json({ error: "No se pudo confirmar la reserva de inventario." }, { status: 409 });
+      }
+    } else if (cancelled && localOrder.status !== "paid") {
+      await supabaseRequest<boolean>("rpc/release_rayo_order_inventory", {
+        method: "POST",
+        body: JSON.stringify({ p_order_id: localOrder.id }),
+      });
+    }
+
     await supabaseRequest(`orders?id=eq.${encodeURIComponent(localOrder.id)}`, {
       method: "PATCH",
       body: JSON.stringify({
