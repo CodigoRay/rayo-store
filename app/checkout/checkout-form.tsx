@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
-import type { Product } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog-shared";
 import { formatCop } from "@/lib/format";
 import { useCart } from "@/app/components/cart-provider";
 
