@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import { MapPin, Store } from "lucide-react";
+export const metadata: Metadata = { title: "Tiendas", description: "Puntos de atención y recogida de Rayo Store." };
+export default function StoresPage(){return <main className="page-main"><div className="page-hero compact"><div className="section-kicker">RAYO STORE / PUNTOS DE ATENCIÓN</div><h1>Estamos cerca<br/><em>de ti.</em></h1><p>Los puntos físicos se publicarán cuando estén confirmados y habilitados.</p></div><div className="section-shell store-locator-empty"><span><MapPin size={29}/></span><h2>Localizador en preparación</h2><p>Aún no hay tiendas ni puntos de recogida verificados para mostrar. No publicaremos ubicaciones sin confirmación.</p><div><Store size={18}/> Atención en línea próximamente.</div></div></main>;}
