@@ -70,8 +70,14 @@ export async function POST(request: Request) {
       if (!product || product.isDemo) return NextResponse.json({ error: "Tu pedido incluye un producto de demostración o que ya no existe en el catálogo." }, { status: 409 });
       if (product.stock < quantity) return NextResponse.json({ error: `No hay unidades suficientes de ${product.title}.` }, { status: 409 });
       const duplicate = normalizedItems.find((entry) => entry.sku === sku);
-      if (duplicate) duplicate.quantity += quantity;
-      else normalizedItems.push({ sku, title: product.title, quantity, unit_price: product.priceCop, slug: product.slug, image_url: product.imageUrl });
+      if (duplicate) {
+        if (product.stock < duplicate.quantity + quantity) {
+          return NextResponse.json({ error: `No hay unidades suficientes de ${product.title} para esa cantidad.` }, { status: 409 });
+        }
+        duplicate.quantity += quantity;
+      } else {
+        normalizedItems.push({ sku, title: product.title, quantity, unit_price: product.priceCop, slug: product.slug, image_url: product.imageUrl });
+      }
     }
 
     const subtotalCop = normalizedItems.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
@@ -117,13 +123,22 @@ export async function POST(request: Request) {
         external_reference: externalReference,
         description: `Pedido Rayo Store ${externalReference}`,
         payer: { email: customer.email, name: customer.name },
-        items: normalizedItems.map((item) => ({
-          title: item.title,
-          description: `Producto ${item.sku} de Rayo Store`,
-          quantity: item.quantity,
-          unit_price: String(item.unit_price),
-          external_code: item.sku,
-        })),
+        items: [
+          ...normalizedItems.map((item) => ({
+            title: item.title,
+            description: `Producto ${item.sku} de Rayo Store`,
+            quantity: item.quantity,
+            unit_price: String(item.unit_price),
+            external_code: item.sku,
+          })),
+          ...(shippingCop > 0 ? [{
+            title: "Envío nacional",
+            description: "Costo de entrega del pedido Rayo Store",
+            quantity: 1,
+            unit_price: String(shippingCop),
+            external_code: "RAYO-SHIPPING",
+          }] : []),
+        ],
         config: {
           online: {
             success_url: `${origin}/pago/resultado?status=success&external_reference=${externalReference}`,
