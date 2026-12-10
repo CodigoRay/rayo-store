@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import StoreShell from "./components/store-shell";
 import "./globals.css";
 
-const siteUrl = process.env.RAYO_SITE_URL ?? "https://rayostore.co";
+const siteUrl = process.env.RAYO_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
