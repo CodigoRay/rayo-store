@@ -17,6 +17,7 @@ export default function AdminPanel() {
   const [loading,setLoading]=useState(false);
   const [form,setForm]=useState({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
   const [notice,setNotice]=useState("");
+  const [drafts,setDrafts]=useState<Record<string,{price_cop:string;stock:string}>>({});
 
   const refresh=useCallback(async()=>{
     setLoading(true);setError("");
@@ -66,11 +67,38 @@ export default function AdminPanel() {
     setForm({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
     setNotice("Producto creado.");await refresh();
   }
-  async function updateProduct(product:AdminProduct,patch:Record<string,unknown>){
+  async function updateProduct(product:AdminProduct,patch:Record<string,unknown>):Promise<boolean>{
     const response=await fetch(`/api/admin/products/${product.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
     const data=await response.json();
-    if(!response.ok){setError(data.error||"No se pudo actualizar.");return;}
+    if(!response.ok){setError(data.error||"No se pudo actualizar.");return false;}
     await refresh();
+    return true;
+  }
+
+  function productDraft(product:AdminProduct) {
+    return drafts[product.id] ?? {price_cop:String(product.price_cop),stock:String(product.stock)};
+  }
+
+  function changeDraft(product:AdminProduct,field:"price_cop"|"stock",value:string) {
+    setDrafts((current)=>({
+      ...current,
+      [product.id]:{...productDraft(product),[field]:value},
+    }));
+  }
+
+  async function saveProduct(product:AdminProduct) {
+    const draft=productDraft(product);
+    const price=Number(draft.price_cop);
+    const stock=Number(draft.stock);
+    if(!Number.isSafeInteger(price)||price<=0||!Number.isSafeInteger(stock)||stock<0){
+      setError("El precio debe ser positivo y las unidades no pueden ser negativas.");
+      return;
+    }
+    const saved=await updateProduct(product,{price_cop:price,stock});
+    if(saved){
+      setNotice(`${product.title} actualizado.`);
+      setDrafts((current)=>{const next={...current};delete next[product.id];return next;});
+    }
   }
 
   if(checking)return <div className="admin-login"><p>Comprobando sesión segura…</p></div>;
@@ -99,7 +127,7 @@ export default function AdminPanel() {
       </section>
     </div>
     <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><span className="section-kicker">INVENTARIO Y PUBLICACIÓN</span><h3>Productos</h3></div><span>{products.length} registros</span></div>
-      {products.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio</th><th>Unidades</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{products.map((product)=><tr key={product.id}><td>{product.title}</td><td>{product.sku}</td><td>{formatCop(Number(product.price_cop))}</td><td>{product.stock}</td><td>{product.is_active?"Activo":"Oculto"}</td><td><button className="admin-small-action" onClick={()=>void updateProduct(product,{is_active:!product.is_active})}>{product.is_active?"Ocultar":"Publicar"}</button></td></tr>)}</tbody></table></div>:<p className="admin-empty">Conecta Supabase y agrega productos para comenzar.</p>}
+      {products.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio COP</th><th>Unidades</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{products.map((product)=>{const draft=productDraft(product);return <tr key={product.id}><td>{product.title}</td><td>{product.sku}</td><td><input className="admin-inline-input" aria-label={`Precio de ${product.title}`} type="number" min="1" step="1" value={draft.price_cop} onChange={(event)=>changeDraft(product,"price_cop",event.target.value)}/></td><td><input className="admin-inline-input" aria-label={`Inventario de ${product.title}`} type="number" min="0" step="1" value={draft.stock} onChange={(event)=>changeDraft(product,"stock",event.target.value)}/></td><td>{product.is_active?"Activo":"Oculto"}</td><td><div className="admin-row-actions"><button className="admin-small-action" onClick={()=>void saveProduct(product)}>Guardar</button><button className="admin-small-action" onClick={()=>void updateProduct(product,{is_active:!product.is_active})}>{product.is_active?"Ocultar":"Publicar"}</button></div></td></tr>;})}</tbody></table></div>:<p className="admin-empty">Conecta Supabase y agrega productos para comenzar.</p>}
     </section>
     <p className="admin-footnote">Este panel usa la clave privada del servidor y APIs protegidas. Para activar operaciones necesita las tablas del esquema Supabase. Las ventas solo se consideran confirmadas después de verificar Mercado Pago.</p>
   </div>;
