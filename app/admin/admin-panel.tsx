@@ -30,15 +30,31 @@ export default function AdminPanel() {
     finally{setLoading(false);}
   },[]);
 
-  useEffect(()=>{fetch("/api/admin/session").then((response)=>response.json()).then((data)=>{setAuthenticated(Boolean(data.authenticated));}).catch(()=>setAuthenticated(false)).finally(()=>setChecking(false));},[]);
-  useEffect(()=>{if(authenticated)void refresh();},[authenticated,refresh]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/session")
+      .then((response) => response.json())
+      .then((data) => {
+        if (!active) return;
+        const loggedIn = Boolean(data.authenticated);
+        setAuthenticated(loggedIn);
+        if (loggedIn) void refresh();
+      })
+      .catch(() => {
+        if (active) setAuthenticated(false);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => { active = false; };
+  }, [refresh]);
 
   async function login(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");
     const response=await fetch("/api/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
     const data=await response.json();
     if(!response.ok){setError(data.error||"No se pudo iniciar sesión.");return;}
-    setToken("");setAuthenticated(true);
+    setToken("");setAuthenticated(true);await refresh();
   }
   async function logout(){await fetch("/api/admin/session",{method:"DELETE"});setAuthenticated(false);setProducts([]);setOrders([]);}
   async function createProduct(event:React.FormEvent<HTMLFormElement>){
