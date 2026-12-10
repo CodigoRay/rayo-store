@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Boxes, LogOut, PackagePlus, RefreshCw, ShieldCheck, ShoppingCart } from "lucide-react";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES } from "@/lib/catalog-shared";
 import { formatCop } from "@/lib/format";
 
 type AdminProduct = { id:string; title:string; sku:string; slug:string; category:string; price_cop:number; stock:number; is_active:boolean; featured:boolean };
