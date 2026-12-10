@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getProducts } from "@/lib/catalog";
 import { asTrimmedString, isValidEmail } from "@/lib/format";
-import { insertOrder, isSupabaseConfigured, supabaseRequest } from "@/lib/supabase";
+import { isSupabaseConfigured, supabaseRequest } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 
@@ -91,21 +91,45 @@ export async function POST(request: Request) {
     if (existing[0]) return NextResponse.json({ error: "Este intento de pago ya fue registrado y se está procesando. No repitas el pedido." }, { status: 409 });
 
     const externalReference = `RAYO-${randomUUID().replace(/-/g, "").slice(0, 24)}`;
-    const order = await insertOrder({
-      external_reference: externalReference,
-      idempotency_key: idempotencyKey,
-      status: "payment_initializing",
-      payment_provider: "mercadopago",
-      buyer_name: customer.name,
-      buyer_email: customer.email,
-      buyer_phone: customer.phone,
-      shipping_method: shippingMethod,
-      shipping_address: { city, address },
-      subtotal_cop: subtotalCop,
-      shipping_cop: shippingCop,
-      total_cop: totalCop,
-      items: normalizedItems.map(({ sku, title, quantity, unit_price, slug }) => ({ sku, title, quantity, unit_price_cop: unit_price, slug })),
-    });
+    const orderItems = normalizedItems.map(({ sku, title, quantity, unit_price, slug }) => ({
+      sku,
+      title,
+      quantity,
+      unit_price_cop: unit_price,
+      slug,
+    }));
+    let order: { id: string };
+    try {
+      order = await supabaseRequest<{ id: string }>("rpc/create_rayo_order_with_inventory", {
+        method: "POST",
+        body: JSON.stringify({
+          p_order: {
+            external_reference: externalReference,
+            idempotency_key: idempotencyKey,
+            buyer_name: customer.name,
+            buyer_email: customer.email,
+            buyer_phone: customer.phone,
+            shipping_method: shippingMethod,
+            shipping_address: { city, address },
+            subtotal_cop: subtotalCop,
+            shipping_cop: shippingCop,
+            total_cop: totalCop,
+            items: orderItems,
+          },
+          p_items: normalizedItems.map(({ sku, quantity }) => ({ sku, quantity })),
+        }),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.includes("STOCK_UNAVAILABLE")) {
+        return NextResponse.json({ error: "Uno de los productos acaba de quedarse sin unidades suficientes. Actualiza la bolsa e inténtalo de nuevo." }, { status: 409 });
+      }
+      if (message.includes("duplicate key") || message.includes("unique constraint")) {
+        return NextResponse.json({ error: "Este intento de pedido ya se registró. Revisa tu bolsa antes de volver a intentarlo." }, { status: 409 });
+      }
+      throw error;
+    }
+    if (!order?.id) throw new Error("Supabase no devolvió el identificador del pedido reservado.");
 
     const origin = siteUrl.replace(/\/$/, "");
     const mpResponse = await fetch("https://api.mercadopago.com/v1/orders", {
@@ -153,11 +177,15 @@ export async function POST(request: Request) {
 
     const mpPayload = await mpResponse.json().catch(() => ({})) as { id?: string; checkout_url?: string; message?: string };
     if (!mpResponse.ok || !mpPayload.id || !mpPayload.checkout_url) {
+      await supabaseRequest("rpc/release_rayo_order_inventory", {
+        method: "POST",
+        body: JSON.stringify({ p_order_id: order.id }),
+      }).catch((releaseError) => console.error("Could not release failed checkout inventory", releaseError));
       await supabaseRequest(`orders?id=eq.${encodeURIComponent(order.id)}`, {
         method: "PATCH",
         body: JSON.stringify({ status: "payment_setup_failed" }),
         prefer: "return=minimal",
-      }).catch(() => null);
+      }).catch((updateError) => console.error("Could not mark failed checkout", updateError));
       console.error("Mercado Pago order creation failed", mpResponse.status, mpPayload.message ?? "No provider message");
       return NextResponse.json({ error: "Mercado Pago no pudo crear el enlace de pago. No se ha cobrado nada; inténtalo de nuevo o contacta a soporte." }, { status: 502 });
     }
