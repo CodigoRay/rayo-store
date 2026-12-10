@@ -1,0 +1,14 @@
+"use client";
+import Link from "next/link";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import type { Product } from "@/lib/catalog";
+import { formatCop } from "@/lib/format";
+import { useCart } from "@/app/components/cart-provider";
+export default function CartView({ products }: { products: Product[] }) {
+  const { lines, ready, setQuantity, remove } = useCart();
+  const items = lines.map((line) => ({ line, product: products.find((product) => product.slug === line.slug) })).filter((item): item is { line: typeof lines[number]; product: Product } => Boolean(item.product));
+  const subtotal = items.reduce((sum, item) => sum + item.product.priceCop * item.line.quantity, 0);
+  if (!ready) return <div className="cart-loading">Preparando tu bolsa…</div>;
+  if (!items.length) return <div className="empty-cart-page"><span className="empty-bag"><ShoppingBag size={29}/></span><h2>Tu bolsa está esperando.</h2><p>Explora Rayo Store y agrega los productos que te interesan.</p><Link href="/catalogo" className="button button-primary">Explorar productos</Link></div>;
+  return <div className="cart-layout"><div className="cart-lines">{items.map(({line,product})=><article className="cart-line" key={product.slug}><div className="cart-line-image" style={{backgroundImage:`url("${product.imageUrl}")`}}/><div className="cart-line-main"><span className="section-kicker">{product.brand}</span><h3><Link href={`/producto/${product.slug}`}>{product.title}</Link></h3><p>{product.isDemo ? "Muestra de catálogo" : product.stock > 0 ? "Disponible" : "Disponibilidad por confirmar"}</p><div className="quantity-control"><button aria-label="Restar una unidad" onClick={()=>setQuantity(product.slug,line.quantity-1)}><Minus size={13}/></button><span>{line.quantity}</span><button aria-label="Sumar una unidad" onClick={()=>setQuantity(product.slug,line.quantity+1)}><Plus size={13}/></button></div></div><div className="cart-line-side"><strong>{formatCop(product.priceCop*line.quantity)}</strong><button className="remove-item" onClick={()=>remove(product.slug)}><Trash2 size={15}/> Quitar</button></div></article>)}</div><aside className="cart-summary-card"><div className="section-kicker">RESUMEN DEL PEDIDO</div><div><span>Subtotal</span><strong>{formatCop(subtotal)}</strong></div><div><span>Envío</span><span>Se calcula al configurar</span></div><div className="summary-total"><span>Total estimado</span><strong>{formatCop(subtotal)}</strong></div><p>Los productos que ves actualmente son muestras. Los pedidos reales se habilitarán cuando el catálogo, inventario y pasarela estén configurados.</p><Link href="/checkout" className="button button-primary checkout-button">Continuar al checkout</Link><Link href="/catalogo" className="continue-shopping">Seguir explorando</Link></aside></div>;
+}
