@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, Search, ShoppingBag, X, Zap } from "lucide-react";
-import { CATEGORIES } from "@/lib/catalog";
+import { CATEGORIES } from "@/lib/catalog-shared";
 import { useCart } from "./cart-provider";
 
 export default function StoreHeader() {
