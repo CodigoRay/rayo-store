@@ -1,27 +1,57 @@
 # Rayo Store
 
-Ecommerce premium de tecnología con identidad futurista.
-
-> Primera base frontend. Catálogo, precios e imágenes son de demostración; todavía no hay pagos ni pedidos reales.
+Ecommerce de tecnología con identidad propia: negro grafito, blanco y verde lima.
 
 ## Stack
-- Next.js 16 App Router
+
+- Next.js 16.5.1 (App Router, TypeScript)
 - React 19
-- TypeScript
-- CSS responsive
-- lucide-react
+- CSS responsive y Lucide
+- Supabase (Postgres, API REST server-side)
+- Mercado Pago Checkout Pro mediante Orders API
 
-## Desarrollo
+## Estado de las fases
 
-```bash
+1. **Identidad y Home:** sistema visual, home responsive y navegación.
+2. **Catálogo:** categorías, búsqueda, filtros, ordenamiento y tarjetas.
+3. **Productos:** fichas por slug, galería, especificaciones y productos relacionados.
+4. **Compras:** bolsa persistente, validación de servidor, órdenes Mercado Pago y webhook firmado.
+5. **Administración:** sesión HTTP-only, alta/activación de productos y consulta de pedidos.
+6. **Lanzamiento:** esquema Supabase con RLS, metadatos, sitemap/robots, cabeceras de seguridad, CI y guía Hostinger.
+
+## Desarrollo local
+
+Usa Node.js 22 o 24.
+
+```powershell
 npm install
 npm run dev
 ```
 
-## Build
+Abre http://localhost:3000.
 
-```bash
+## Calidad
+
+```powershell
+npm run typecheck
+npm run lint
 npm run build
 ```
 
-Consulta las siguientes fases en la documentación del proyecto.
+## Configuración comercial
+
+1. Crea un proyecto Supabase y ejecuta supabase/schema.sql.
+2. Copia las variables de .env.example a un archivo local .env.local.
+3. Define SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RAYO_ADMIN_TOKEN y RAYO_SITE_URL.
+4. En Mercado Pago crea una aplicación de prueba, define MERCADOPAGO_ACCESS_TOKEN y configura el evento **Order (Mercado Pago)** en https://TU-DOMINIO/api/mercadopago/webhook.
+5. Copia la firma secreta del webhook a MERCADOPAGO_WEBHOOK_SECRET.
+6. Define RAYO_FLAT_SHIPPING_COP solo después de confirmar la tarifa logística. La recogida permanece desactivada salvo que establezcas RAYO_PICKUP_ENABLED=true.
+7. Entra en /admin y registra productos reales verificados.
+
+## Importante
+
+El catálogo incluido por defecto contiene productos conceptuales, con imágenes y precios ilustrativos. No hay inventario real en el repositorio. El checkout bloquea esos productos de muestra y no puede crear pagos mientras falten base de datos, credenciales de Mercado Pago, URL HTTPS y tarifa de envío. Los textos legales son borradores que requieren revisión y completar los datos reales del comercio.
+
+Nunca publiques claves de Supabase, Mercado Pago ni el token de administración en GitHub o variables NEXT_PUBLIC_*.
+
+Consulta DEPLOYMENT_HOSTINGER.md para desplegar desde GitHub.
