@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import { getProducts } from "@/lib/catalog";
+import CheckoutForm from "./checkout-form";
+export const metadata: Metadata = { title: "Checkout seguro" };
+export default async function CheckoutPage() { return <main className="page-main"><div className="page-hero compact"><div className="section-kicker">RAYO STORE / CHECKOUT</div><h1>Datos de <em>entrega.</em></h1><p>Completa la información para preparar tu pedido.</p></div><div className="section-shell checkout-page"><CheckoutForm products={await getProducts()} /></div></main>; }
