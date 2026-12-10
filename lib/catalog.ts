@@ -146,7 +146,7 @@ export const DEMO_PRODUCTS: Product[] = [
     shortDescription: "Ideas grandes, formato ligero.",
     description: "Tablet conceptual de formato compacto para el catálogo de muestra.",
     priceCop: 1599000,
-    imageUrl: "https://images.unsplash.com/photo-156115在?auto=format&fit=crop&w=1200&q=85",
+    imageUrl: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=1200&q=85",
     galleryUrls: ["https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=1400&q=85"],
     featured: false, stock: 0, isDemo: true,
     specs: [{label:"Pantalla",value:"Compacta conceptual"},{label:"Memoria",value:"Por confirmar"},{label:"Conectividad",value:"Por confirmar"},{label:"Garantía",value:"No aplica: producto de muestra"}]
