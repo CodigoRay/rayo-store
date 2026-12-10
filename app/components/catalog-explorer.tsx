@@ -26,7 +26,7 @@ export default function CatalogExplorer({ products, initialCategory = "all", tit
   }), [products, category, query, sort, maxPrice]);
 
   return (
-    <section className="catalog-explorer">
+    <section className="catalog-explorer" aria-label={title}>
       <div className="catalog-toolbar">
         <label className="catalog-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, marca o categoría" aria-label="Buscar productos" /></label>
         <label className="catalog-select"><SlidersHorizontal size={16} /><span>Ordenar</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Ordenar productos"><option value="featured">Destacados</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option><option value="name">Nombre</option></select></label>
