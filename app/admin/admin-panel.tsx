@@ -1,0 +1,90 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Activity, Boxes, LogOut, PackagePlus, RefreshCw, ShieldCheck, ShoppingCart } from "lucide-react";
+import { CATEGORIES } from "@/lib/catalog";
+import { formatCop } from "@/lib/format";
+
+type AdminProduct = { id:string; title:string; sku:string; slug:string; category:string; price_cop:number; stock:number; is_active:boolean; featured:boolean };
+type AdminOrder = { id:string; external_reference:string; status:string; buyer_name:string; buyer_email:string; total_cop:number; created_at:string; payment_status_detail?:string };
+
+export default function AdminPanel() {
+  const [authenticated,setAuthenticated]=useState(false);
+  const [checking,setChecking]=useState(true);
+  const [token,setToken]=useState("");
+  const [error,setError]=useState("");
+  const [products,setProducts]=useState<AdminProduct[]>([]);
+  const [orders,setOrders]=useState<AdminOrder[]>([]);
+  const [loading,setLoading]=useState(false);
+  const [form,setForm]=useState({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
+  const [notice,setNotice]=useState("");
+
+  const refresh=useCallback(async()=>{
+    setLoading(true);setError("");
+    try{
+      const [productResponse,orderResponse]=await Promise.all([fetch("/api/admin/products"),fetch("/api/admin/orders")]);
+      const productData=await productResponse.json();const orderData=await orderResponse.json();
+      if(!productResponse.ok)throw new Error(productData.error||"No se pudo cargar el catálogo.");
+      if(!orderResponse.ok)throw new Error(orderData.error||"No se pudieron cargar los pedidos.");
+      setProducts(productData.products||[]);setOrders(orderData.orders||[]);
+    }catch(reason){setError(reason instanceof Error?reason.message:"Error cargando el panel.");}
+    finally{setLoading(false);}
+  },[]);
+
+  useEffect(()=>{fetch("/api/admin/session").then((response)=>response.json()).then((data)=>{setAuthenticated(Boolean(data.authenticated));}).catch(()=>setAuthenticated(false)).finally(()=>setChecking(false));},[]);
+  useEffect(()=>{if(authenticated)void refresh();},[authenticated,refresh]);
+
+  async function login(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();setError("");
+    const response=await fetch("/api/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+    const data=await response.json();
+    if(!response.ok){setError(data.error||"No se pudo iniciar sesión.");return;}
+    setToken("");setAuthenticated(true);
+  }
+  async function logout(){await fetch("/api/admin/session",{method:"DELETE"});setAuthenticated(false);setProducts([]);setOrders([]);}
+  async function createProduct(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();setError("");setNotice("");
+    const slug=form.title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,slug,price_cop:Number(form.price_cop),stock:Number(form.stock)})});
+    const data=await response.json();
+    if(!response.ok){setError(data.error||"No se pudo crear el producto.");return;}
+    setForm({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
+    setNotice("Producto creado.");await refresh();
+  }
+  async function updateProduct(product:AdminProduct,patch:Record<string,unknown>){
+    const response=await fetch(`/api/admin/products/${product.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});
+    const data=await response.json();
+    if(!response.ok){setError(data.error||"No se pudo actualizar.");return;}
+    await refresh();
+  }
+
+  if(checking)return <div className="admin-login"><p>Comprobando sesión segura…</p></div>;
+  if(!authenticated)return <div className="admin-login"><div className="admin-login-icon"><ShieldCheck size={26}/></div><h2>Acceso administrativo</h2><p>Introduce la clave privada configurada en el servidor. Nunca la compartas ni la publiques.</p><form onSubmit={login}><label>Clave de administración<input type="password" value={token} onChange={(event)=>setToken(event.target.value)} autoComplete="current-password" required /></label><button className="button button-primary">Entrar al panel</button></form>{error&&<p className="form-error" role="alert">{error}</p>}<small>Necesita RAYO_ADMIN_TOKEN (mínimo 32 caracteres) en variables de entorno.</small></div>;
+
+  const paid=orders.filter((order)=>order.status==="paid").length;
+  const revenue=orders.filter((order)=>order.status==="paid").reduce((sum,order)=>sum+Number(order.total_cop||0),0);
+  return <div className="admin-dashboard">
+    <div className="admin-toolbar"><div><span className="section-kicker">PANEL / RESUMEN</span><h2>Hola, administrador.</h2><p>Gestiona tu operación desde un solo lugar.</p></div><div><button className="admin-refresh" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/> Actualizar</button><button className="admin-logout" onClick={logout}><LogOut size={15}/> Salir</button></div></div>
+    {error&&<p className="form-error" role="alert">{error}</p>}{notice&&<p className="admin-success">{notice}</p>}
+    <div className="admin-stats"><div><Boxes size={19}/><span>Productos</span><strong>{products.length}</strong></div><div><ShoppingCart size={19}/><span>Pedidos</span><strong>{orders.length}</strong></div><div><ShieldCheck size={19}/><span>Pagados</span><strong>{paid}</strong></div><div><Activity size={19}/><span>Ventas confirmadas</span><strong>{formatCop(revenue)}</strong></div></div>
+    <div className="admin-content-grid">
+      <section className="admin-card"><div className="admin-card-heading"><div><span className="section-kicker">CATÁLOGO</span><h3>Agregar producto</h3></div><PackagePlus size={20}/></div>
+        <form className="admin-product-form" onSubmit={createProduct}>
+          <label>Nombre<input required value={form.title} onChange={(event)=>setForm({...form,title:event.target.value})}/></label>
+          <div className="form-two"><label>SKU<input required value={form.sku} onChange={(event)=>setForm({...form,sku:event.target.value})}/></label><label>Marca<input required value={form.brand} onChange={(event)=>setForm({...form,brand:event.target.value})}/></label></div>
+          <div className="form-two"><label>Categoría<select value={form.category} onChange={(event)=>setForm({...form,category:event.target.value})}>{CATEGORIES.map((category)=><option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label><label>Precio COP<input type="number" min="1" step="1" required value={form.price_cop} onChange={(event)=>setForm({...form,price_cop:event.target.value})}/></label></div>
+          <div className="form-two"><label>Inventario<input type="number" min="0" step="1" required value={form.stock} onChange={(event)=>setForm({...form,stock:event.target.value})}/></label><label>Imagen HTTPS<input type="url" required placeholder="https://" value={form.image_url} onChange={(event)=>setForm({...form,image_url:event.target.value})}/></label></div>
+          <label>Descripción corta<input required maxLength={220} value={form.short_description} onChange={(event)=>setForm({...form,short_description:event.target.value})}/></label>
+          <label>Descripción<textarea rows={3} value={form.description} onChange={(event)=>setForm({...form,description:event.target.value})}/></label>
+          <button className="button button-primary">Guardar producto</button>
+        </form>
+      </section>
+      <section className="admin-card"><div className="admin-card-heading"><div><span className="section-kicker">PEDIDOS</span><h3>Actividad reciente</h3></div><ShoppingCart size={20}/></div>
+        <div className="admin-orders">{orders.length?orders.slice(0,12).map((order)=><div className="admin-order-row" key={order.id}><div><strong>{order.external_reference}</strong><span>{order.buyer_name} · {order.buyer_email}</span><small>{new Date(order.created_at).toLocaleString("es-CO")}</small></div><div><strong>{formatCop(Number(order.total_cop))}</strong><span className={order.status==="paid"?"status-paid":"status-pending"}>{order.status}</span></div></div>):<p className="admin-empty">Todavía no hay pedidos registrados.</p>}</div>
+      </section>
+    </div>
+    <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><span className="section-kicker">INVENTARIO Y PUBLICACIÓN</span><h3>Productos</h3></div><span>{products.length} registros</span></div>
+      {products.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio</th><th>Unidades</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{products.map((product)=><tr key={product.id}><td>{product.title}</td><td>{product.sku}</td><td>{formatCop(Number(product.price_cop))}</td><td>{product.stock}</td><td>{product.is_active?"Activo":"Oculto"}</td><td><button className="admin-small-action" onClick={()=>void updateProduct(product,{is_active:!product.is_active})}>{product.is_active?"Ocultar":"Publicar"}</button></td></tr>)}</tbody></table></div>:<p className="admin-empty">Conecta Supabase y agrega productos para comenzar.</p>}
+    </section>
+    <p className="admin-footnote">Este panel usa la clave privada del servidor y APIs protegidas. Para activar operaciones necesita las tablas del esquema Supabase. Las ventas solo se consideran confirmadas después de verificar Mercado Pago.</p>
+  </div>;
+}
