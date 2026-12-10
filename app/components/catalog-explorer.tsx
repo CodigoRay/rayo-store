@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { Product } from "@/lib/catalog";
-import { CATEGORIES } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog-shared";
+import { CATEGORIES } from "@/lib/catalog-shared";
 import ProductCard from "./product-card";
 
 export default function CatalogExplorer({ products, initialCategory = "all", title = "Explora el catálogo" }: { products: Product[]; initialCategory?: string; title?: string }) {
