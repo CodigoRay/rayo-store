@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import type { Product } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog-shared";
 import { formatCop } from "@/lib/format";
 import { useCart } from "@/app/components/cart-provider";
 export default function CartView({ products }: { products: Product[] }) {
