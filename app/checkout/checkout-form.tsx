@@ -7,7 +7,7 @@ import { formatCop } from "@/lib/format";
 import { useCart } from "@/app/components/cart-provider";
 
 export default function CheckoutForm({ products }: { products: Product[] }) {
-  const { lines, ready, clear } = useCart();
+  const { lines, ready } = useCart();
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
   const [phone,setPhone]=useState("");
