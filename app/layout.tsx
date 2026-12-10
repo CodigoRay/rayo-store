@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
+import StoreShell from "./components/store-shell";
 import "./globals.css";
 
+const siteUrl = process.env.RAYO_SITE_URL ?? "https://rayostore.co";
+
 export const metadata: Metadata = {
-  title: "RAYO STORE — Tecnología que impulsa",
-  description:
-    "Descubre tecnología, dispositivos y accesorios seleccionados en Rayo Store. Una experiencia de compra premium.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Rayo Store — Tecnología que impulsa", template: "%s | Rayo Store" },
+  description: "Descubre smartphones, computadores, tablets, audio, wearables y accesorios en Rayo Store.",
   applicationName: "Rayo Store",
-  openGraph: {
-    title: "RAYO STORE — Tecnología que impulsa",
-    description: "Tecnología seleccionada. Experiencia extraordinaria.",
-    type: "website",
-  },
+  alternates: { canonical: "/" },
+  openGraph: { title: "Rayo Store — Tecnología que impulsa", description: "Tecnología seleccionada. Experiencia extraordinaria.", type: "website", locale: "es_CO", siteName: "Rayo Store" },
+  twitter: { card: "summary_large_image", title: "Rayo Store", description: "Tecnología seleccionada. Experiencia extraordinaria." },
+  icons: { icon: "/favicon.svg" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="es-CO">
-      <body>{children}</body>
-    </html>
-  );
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="es-CO"><body><StoreShell>{children}</StoreShell></body></html>;
 }
