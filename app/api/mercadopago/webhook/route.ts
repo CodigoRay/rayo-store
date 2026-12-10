@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const paid = order.status === "processed" && order.status_detail === "accredited";
     const cancelled = order.status === "cancelled" || order.status === "canceled";
     const nextStatus = paid ? "paid" : cancelled ? "cancelled" : "payment_processing";
-    await supabaseRequest(`orders?mp_order_id=eq.${encodeURIComponent(order.id)}`, {
+    await supabaseRequest(`orders?external_reference=eq.${encodeURIComponent(order.external_reference ?? "")}`, {
       method: "PATCH",
       body: JSON.stringify({
         status: nextStatus,
