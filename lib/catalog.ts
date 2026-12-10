@@ -1,4 +1,3 @@
-import { CATEGORIES } from "./catalog-shared";
 import type { Product, CategorySlug, ProductSpec } from "./catalog-shared";
 export { CATEGORIES, categoryName } from "./catalog-shared";
 export type { Product, CategorySlug, ProductSpec } from "./catalog-shared";
@@ -137,9 +136,6 @@ export const DEMO_PRODUCTS: Product[] = [
   }
 ];
 
-export function categoryName(slug: string) {
-  return CATEGORIES.find((category) => category.slug === slug)?.name ?? slug;
-}
 
 function mapDatabaseProduct(row: Record<string, unknown>): Product {
   return {
