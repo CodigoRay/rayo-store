@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Headphones, Laptop, ShieldCheck, Smartphone, Truck, Watch, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Cable, Headphones, Laptop, ShieldCheck, Smartphone, Tablet, Truck, Watch, Zap } from "lucide-react";
 import { getProducts } from "@/lib/catalog";
 import ProductCard from "./components/product-card";
 
@@ -8,6 +8,8 @@ const categoryTiles = [
   { slug:"computadores", title:"Computadores", text:"Potencia para crear.", Icon: Laptop, number:"02" },
   { slug:"audio", title:"Audio", text:"Escucha cada detalle.", Icon: Headphones, number:"03" },
   { slug:"wearables", title:"Wearables", text:"Muévete a tu ritmo.", Icon: Watch, number:"04" },
+  { slug:"tablets", title:"Tablets", text:"Ideas grandes, formato ligero.", Icon: Tablet, number:"05" },
+  { slug:"accesorios", title:"Accesorios", text:"Completa tu experiencia.", Icon: Cable, number:"06" },
 ];
 
 export default async function Home() {
