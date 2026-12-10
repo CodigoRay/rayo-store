@@ -21,19 +21,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CartLine[];
-        if (Array.isArray(parsed)) {
-          setLines(parsed.filter((item) => typeof item.slug === "string" && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 20));
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as CartLine[];
+          if (Array.isArray(parsed)) {
+            setLines(parsed.filter((item) => typeof item.slug === "string" && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 20));
+          }
         }
+      } catch {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } finally {
+        setReady(true);
       }
-    } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } finally {
-      setReady(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
