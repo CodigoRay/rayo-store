@@ -35,6 +35,7 @@ create table if not exists public.orders (
   checkout_url text,
   payment_provider text not null default 'mercadopago',
   status text not null default 'payment_initializing' check (status in ('payment_initializing','payment_setup_failed','pending_payment','payment_processing','paid','cancelled')),
+  inventory_state text not null default 'reserved' check (inventory_state in ('reserved','committed','released')),
   payment_status_detail text,
   buyer_name text not null,
   buyer_email text not null,
@@ -94,3 +95,193 @@ grant all on public.newsletter_subscribers to service_role;
 grant all on public.trade_in_requests to service_role;
 
 -- Do not seed production with sample/demo products. Add reviewed real products through /admin.
+
+
+-- Inventory reservation state for transactional stock control.
+alter table public.orders
+  add column if not exists inventory_state text not null default 'reserved';
+
+do $$
+begin
+  alter table public.orders
+    add constraint orders_inventory_state_check
+    check (inventory_state in ('reserved','committed','released'));
+exception
+  when duplicate_object then null;
+end $$;
+
+update public.orders
+set inventory_state = case
+  when status = 'paid' then 'committed'
+  when status in ('cancelled','payment_setup_failed') then 'released'
+  else inventory_state
+end;
+
+-- Atomically reserve stock and create the order in one database transaction.
+-- If any SKU cannot be reserved or the order insert fails, PostgreSQL rolls back all stock changes.
+create or replace function public.create_rayo_order_with_inventory(
+  p_order jsonb,
+  p_items jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_item jsonb;
+  v_sku text;
+  v_quantity integer;
+  v_order_id uuid;
+begin
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'INVALID_ORDER_ITEMS';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_sku := coalesce(v_item->>'sku','');
+    v_quantity := (v_item->>'quantity')::integer;
+    if v_sku = '' or v_quantity < 1 or v_quantity > 20 then
+      raise exception 'INVALID_ORDER_ITEM';
+    end if;
+
+    update public.products
+       set stock = stock - v_quantity,
+           updated_at = now()
+     where sku = v_sku
+       and is_active = true
+       and stock >= v_quantity;
+
+    if not found then
+      raise exception 'STOCK_UNAVAILABLE:%', v_sku;
+    end if;
+  end loop;
+
+  insert into public.orders (
+    external_reference,
+    idempotency_key,
+    status,
+    inventory_state,
+    payment_provider,
+    buyer_name,
+    buyer_email,
+    buyer_phone,
+    shipping_method,
+    shipping_address,
+    subtotal_cop,
+    shipping_cop,
+    total_cop,
+    items
+  ) values (
+    p_order->>'external_reference',
+    p_order->>'idempotency_key',
+    'payment_initializing',
+    'reserved',
+    'mercadopago',
+    p_order->>'buyer_name',
+    p_order->>'buyer_email',
+    p_order->>'buyer_phone',
+    p_order->>'shipping_method',
+    coalesce(p_order->'shipping_address','{}'::jsonb),
+    (p_order->>'subtotal_cop')::bigint,
+    (p_order->>'shipping_cop')::bigint,
+    (p_order->>'total_cop')::bigint,
+    coalesce(p_order->'items','[]'::jsonb)
+  )
+  returning id into v_order_id;
+
+  return jsonb_build_object('id',v_order_id,'inventory_state','reserved');
+end;
+$$;
+
+-- Release a reservation exactly once. Repeated webhook delivery cannot inflate stock.
+create or replace function public.release_rayo_order_inventory(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_items jsonb;
+  v_inventory_state text;
+  v_item jsonb;
+  v_sku text;
+  v_quantity integer;
+begin
+  select items, inventory_state
+    into v_items, v_inventory_state
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    return false;
+  end if;
+
+  if v_inventory_state <> 'reserved' then
+    return v_inventory_state = 'released';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(coalesce(v_items,'[]'::jsonb))
+  loop
+    v_sku := coalesce(v_item->>'sku','');
+    v_quantity := (v_item->>'quantity')::integer;
+    update public.products
+       set stock = stock + v_quantity,
+           updated_at = now()
+     where sku = v_sku;
+  end loop;
+
+  update public.orders
+     set inventory_state = 'released',
+         updated_at = now()
+   where id = p_order_id;
+
+  return true;
+end;
+$$;
+
+-- Commit a reservation after Mercado Pago has independently confirmed payment.
+create or replace function public.commit_rayo_order_inventory(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_inventory_state text;
+begin
+  select inventory_state
+    into v_inventory_state
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    return false;
+  end if;
+
+  if v_inventory_state = 'committed' then
+    return true;
+  end if;
+
+  if v_inventory_state <> 'reserved' then
+    return false;
+  end if;
+
+  update public.orders
+     set inventory_state = 'committed',
+         updated_at = now()
+   where id = p_order_id;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.create_rayo_order_with_inventory(jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.release_rayo_order_inventory(uuid) from public, anon, authenticated;
+revoke all on function public.commit_rayo_order_inventory(uuid) from public, anon, authenticated;
+grant execute on function public.create_rayo_order_with_inventory(jsonb,jsonb) to service_role;
+grant execute on function public.release_rayo_order_inventory(uuid) to service_role;
+grant execute on function public.commit_rayo_order_inventory(uuid) to service_role;
