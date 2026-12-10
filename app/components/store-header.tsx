@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Menu, Search, ShoppingBag, X, Zap } from "lucide-react";
 import { CATEGORIES } from "@/lib/catalog-shared";
 import { useCart } from "./cart-provider";
 
 export default function StoreHeader() {
+  const router = useRouter();
   const { count } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -15,7 +17,7 @@ export default function StoreHeader() {
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = search.trim();
-    if (query) window.location.href = `/buscar?q=${encodeURIComponent(query)}`;
+    if (query) router.push(`/buscar?q=${encodeURIComponent(query)}`);
   }
 
   return (
