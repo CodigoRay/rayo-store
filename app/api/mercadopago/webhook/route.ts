@@ -44,18 +44,54 @@ export async function POST(request: Request) {
       cache: "no-store",
     });
     if (!response.ok) return NextResponse.json({ error: "No se pudo consultar la orden en Mercado Pago." }, { status: 502 });
-    const order = await response.json() as { id?: string; external_reference?: string; status?: string; status_detail?: string; total_paid_amount?: string };
-    if (!order.id || !order.external_reference) return NextResponse.json({ error: "La orden recibida no contiene referencias válidas." }, { status: 400 });
+    const order = await response.json() as {
+      id?: string;
+      external_reference?: string;
+      status?: string;
+      status_detail?: string;
+      total_amount?: string;
+      total_paid_amount?: string;
+      currency?: string;
+    };
+    if (!order.id || order.id !== dataId || !order.external_reference) {
+      return NextResponse.json({ error: "La orden recibida no contiene referencias válidas." }, { status: 400 });
+    }
 
-    const paid = order.status === "processed" && order.status_detail === "accredited";
+    const localOrders = await supabaseRequest<Array<{ id: string; total_cop: number; status: string }>>(
+      `orders?select=id,total_cop,status&external_reference=eq.${encodeURIComponent(order.external_reference)}&limit=1`
+    );
+    const localOrder = localOrders[0];
+    if (!localOrder) return NextResponse.json({ error: "No existe un pedido local asociado a esta orden." }, { status: 404 });
+
+    const providerTotal = Number(order.total_amount);
+    const paidTotal = Number(order.total_paid_amount ?? 0);
+    if (
+      order.currency !== "COP" ||
+      !Number.isSafeInteger(providerTotal) ||
+      providerTotal !== Number(localOrder.total_cop)
+    ) {
+      return NextResponse.json({ error: "El total o la moneda de Mercado Pago no coincide con el pedido." }, { status: 409 });
+    }
+
+    const paid =
+      order.status === "processed" &&
+      order.status_detail === "accredited" &&
+      Math.round(paidTotal) === Number(localOrder.total_cop);
     const cancelled = order.status === "cancelled" || order.status === "canceled";
-    const nextStatus = paid ? "paid" : cancelled ? "cancelled" : "payment_processing";
-    await supabaseRequest(`orders?external_reference=eq.${encodeURIComponent(order.external_reference ?? "")}`, {
+    const nextStatus = localOrder.status === "paid"
+      ? "paid"
+      : paid
+        ? "paid"
+        : cancelled
+          ? "cancelled"
+          : "payment_processing";
+
+    await supabaseRequest(`orders?id=eq.${encodeURIComponent(localOrder.id)}`, {
       method: "PATCH",
       body: JSON.stringify({
         status: nextStatus,
         payment_status_detail: order.status_detail ?? order.status ?? "unknown",
-        total_paid_cop: order.total_paid_amount ? Math.round(Number(order.total_paid_amount)) : 0,
+        total_paid_cop: Number.isFinite(paidTotal) ? Math.round(paidTotal) : 0,
         updated_at: new Date().toISOString(),
       }),
       prefer: "return=minimal",
