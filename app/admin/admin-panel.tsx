@@ -5,7 +5,7 @@ import { CATEGORIES } from "@/lib/catalog-shared";
 import { formatCop } from "@/lib/format";
 
 type AdminProduct = { id:string; title:string; sku:string; slug:string; category:string; price_cop:number; stock:number; is_active:boolean; featured:boolean };
-type AdminOrder = { id:string; external_reference:string; status:string; buyer_name:string; buyer_email:string; total_cop:number; created_at:string; payment_status_detail?:string };
+type AdminOrder = { id:string; external_reference:string; status:string; buyer_name:string; buyer_email:string; buyer_phone:string; shipping_method:string; shipping_address:{city?:string;address?:string}; items:Array<{sku:string;title:string;quantity:number;unit_price_cop:number}>; shipping_cop:number; total_cop:number; created_at:string; payment_status_detail?:string };
 
 export default function AdminPanel() {
   const [authenticated,setAuthenticated]=useState(false);
@@ -22,7 +22,7 @@ export default function AdminPanel() {
   const refresh=useCallback(async()=>{
     setLoading(true);setError("");
     try{
-      const [productResponse,orderResponse]=await Promise.all([fetch("/api/admin/products"),fetch("/api/admin/orders")]);
+      const [productResponse,orderResponse,tradeInResponse]=await Promise.all([fetch("/api/admin/products"),fetch("/api/admin/orders")]);
       const productData=await productResponse.json();const orderData=await orderResponse.json();
       if(!productResponse.ok)throw new Error(productData.error||"No se pudo cargar el catálogo.");
       if(!orderResponse.ok)throw new Error(orderData.error||"No se pudieron cargar los pedidos.");
@@ -129,7 +129,7 @@ export default function AdminPanel() {
         </form>
       </section>
       <section className="admin-card"><div className="admin-card-heading"><div><span className="section-kicker">PEDIDOS</span><h3>Actividad reciente</h3></div><ShoppingCart size={20}/></div>
-        <div className="admin-orders">{orders.length?orders.slice(0,12).map((order)=><div className="admin-order-row" key={order.id}><div><strong>{order.external_reference}</strong><span>{order.buyer_name} · {order.buyer_email}</span><small>{new Date(order.created_at).toLocaleString("es-CO")}</small></div><div><strong>{formatCop(Number(order.total_cop))}</strong><span className={order.status==="paid"?"status-paid":"status-pending"}>{order.status}</span></div></div>):<p className="admin-empty">Todavía no hay pedidos registrados.</p>}</div>
+        <div className="admin-orders">{orders.length?orders.slice(0,12).map((order)=><div className="admin-order-row admin-order-detail-row" key={order.id}><div><strong>{order.external_reference}</strong><span>{order.buyer_name} · {order.buyer_email} · {order.buyer_phone}</span><small>{order.shipping_method==="delivery" ? `${order.shipping_address?.address ?? ""}, ${order.shipping_address?.city ?? ""}` : "Recogida coordinada"}</small><small>{(order.items ?? []).map((item)=>`${item.title} × ${item.quantity}`).join(" · ")}</small><small>{new Date(order.created_at).toLocaleString("es-CO")}</small></div><div><strong>{formatCop(Number(order.total_cop))}</strong><span className={order.status==="paid"?"status-paid":"status-pending"}>{order.status}</span><small>Envío: {formatCop(Number(order.shipping_cop || 0))}</small></div></div>):<p className="admin-empty">Todavía no hay pedidos registrados.</p>}</div>
       </section>
     </div>
     <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><span className="section-kicker">INVENTARIO Y PUBLICACIÓN</span><h3>Productos</h3></div><span>{products.length} registros</span></div>
