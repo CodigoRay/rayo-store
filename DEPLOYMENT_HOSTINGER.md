@@ -66,7 +66,13 @@ La aplicación usa Orders API y requiere X-Idempotency-Key. Cada orden tiene vig
 
 ### Reconciliación automática de pedidos
 
-Configura un cron en Hostinger para llamar cada 10 minutos a `https://TU-DOMINIO/api/cron/reconcile-orders` con el header `Authorization: Bearer TU_RAYO_CRON_SECRET`. Esta ruta consulta en Mercado Pago pedidos antiguos que aún reservan inventario y corrige estados cuando se perdió una notificación. El endpoint no se debe publicar ni llamar sin el secreto.
+En Hostinger → Advanced → Cron Jobs (la ubicación puede variar), crea una tarea cada 10 minutos. Usa este comando y reemplaza dominio y secreto:
+
+\`\`\`bash
+curl -fsS -H "Authorization: Bearer TU_RAYO_CRON_SECRET" "https://TU-DOMINIO/api/cron/reconcile-orders"
+\`\`\`
+
+Esta ruta consulta en Mercado Pago pedidos antiguos que aún reservan inventario y corrige estados cuando se perdió una notificación. El endpoint no se debe llamar sin el secreto.
 
 ## 6. Envíos y recogida
 
