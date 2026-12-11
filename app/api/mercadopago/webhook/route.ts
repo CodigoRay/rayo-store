@@ -57,11 +57,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "La orden recibida no contiene referencias válidas." }, { status: 400 });
     }
 
-    const localOrders = await supabaseRequest<Array<{ id: string; total_cop: number; status: string }>>(
-      `orders?select=id,total_cop,status&external_reference=eq.${encodeURIComponent(order.external_reference)}&limit=1`
+    const localOrders = await supabaseRequest<Array<{ id: string; total_cop: number; status: string; mp_order_id: string | null }>>(
+      `orders?select=id,total_cop,status,mp_order_id&external_reference=eq.${encodeURIComponent(order.external_reference)}&limit=1`
     );
     const localOrder = localOrders[0];
     if (!localOrder) return NextResponse.json({ error: "No existe un pedido local asociado a esta orden." }, { status: 404 });
+    if (localOrder.mp_order_id && localOrder.mp_order_id !== order.id) {
+      return NextResponse.json({ error: "La orden de Mercado Pago no coincide con el identificador guardado." }, { status: 409 });
+    }
 
     const providerTotal = Number(order.total_amount);
     const paidTotal = Number(order.total_paid_amount ?? 0);
@@ -116,6 +119,7 @@ export async function POST(request: Request) {
     await supabaseRequest(`orders?id=eq.${encodeURIComponent(localOrder.id)}`, {
       method: "PATCH",
       body: JSON.stringify({
+        mp_order_id: order.id,
         status: nextStatus,
         payment_status_detail: order.status_detail ?? order.status ?? "unknown",
         total_paid_cop: Number.isFinite(paidTotal) ? Math.round(paidTotal) : 0,
