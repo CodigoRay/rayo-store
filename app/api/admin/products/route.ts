@@ -28,15 +28,38 @@ export async function POST(request: Request) {
     const description = asTrimmedString(body.description, 2000);
     const imageUrl = asTrimmedString(body.image_url, 1000);
     const price = Number(body.price_cop);
+    const compareAtPrice = body.compare_at_price_cop == null || body.compare_at_price_cop === "" ? null : Number(body.compare_at_price_cop);
     const stock = Number(body.stock ?? 0);
-    if (title.length < 2 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || sku.length < 3 || !CATEGORIES.some((item) => item.slug === category) || !imageUrl.startsWith("https://") || !Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(stock) || stock < 0) {
-      return NextResponse.json({ error: "Revisa nombre, slug, SKU, categoría, imagen HTTPS, precio y unidades." }, { status: 400 });
+    const galleryUrls = Array.isArray(body.gallery_urls)
+      ? body.gallery_urls.map((value) => asTrimmedString(value, 1000)).filter(Boolean)
+      : [];
+    const specs = Array.isArray(body.specs)
+      ? body.specs.slice(0, 20).map((value) => {
+          const spec = value as Record<string, unknown>;
+          return { label: asTrimmedString(spec.label, 60), value: asTrimmedString(spec.value, 180) };
+        }).filter((spec) => spec.label && spec.value)
+      : [];
+    if (
+      title.length < 2 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+      sku.length < 3 ||
+      !CATEGORIES.some((item) => item.slug === category) ||
+      !imageUrl.startsWith("https://") ||
+      galleryUrls.length > 6 ||
+      galleryUrls.some((url) => !url.startsWith("https://")) ||
+      !Number.isSafeInteger(price) ||
+      price <= 0 ||
+      (compareAtPrice !== null && (!Number.isSafeInteger(compareAtPrice) || compareAtPrice <= price)) ||
+      !Number.isSafeInteger(stock) ||
+      stock < 0
+    ) {
+      return NextResponse.json({ error: "Revisa nombre, slug, SKU, categoría, imágenes HTTPS, precio, precio anterior e inventario." }, { status: 400 });
     }
     const record = {
       title, slug, sku, brand, category, short_description: shortDescription, description,
-      price_cop: price, compare_at_price_cop: body.compare_at_price_cop ? Number(body.compare_at_price_cop) : null,
-      image_url: imageUrl, gallery_urls: [], featured: Boolean(body.featured), stock,
-      specs: [], is_active: true,
+      price_cop: price, compare_at_price_cop: compareAtPrice,
+      image_url: imageUrl, gallery_urls: galleryUrls, featured: Boolean(body.featured), stock,
+      specs, is_active: true,
     };
     const created = await supabaseRequest("products", {
       method: "POST",
