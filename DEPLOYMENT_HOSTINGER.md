@@ -36,6 +36,7 @@ Configura en Hostinger → aplicación → Environment variables:
 - MERCADOPAGO_ACCESS_TOKEN: comienza con credenciales de prueba.
 - MERCADOPAGO_WEBHOOK_SECRET: firma secreta de Webhooks.
 - RAYO_ADMIN_TOKEN: valor aleatorio de al menos 32 caracteres.
+- RAYO_CRON_SECRET: secreto distinto de al menos 32 caracteres para reconciliación automática de pedidos.
 - RAYO_FLAT_SHIPPING_COP: tarifa de envío confirmada en COP.
 - RAYO_PICKUP_ENABLED: false salvo que exista un punto real de recogida.
 
