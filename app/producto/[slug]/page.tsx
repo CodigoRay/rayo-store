@@ -6,6 +6,7 @@ import { CATEGORIES, getProductBySlug, getProducts } from "@/lib/catalog";
 import { formatCop } from "@/lib/format";
 import AddToCartButton from "@/app/components/add-to-cart";
 import ProductCard from "@/app/components/product-card";
+import ProductGallery from "@/app/components/product-gallery";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateStaticParams() { return (await getProducts()).map((product) => ({ slug: product.slug })); }
@@ -24,7 +25,7 @@ export default async function ProductPage({ params }: Props) {
   return <main className="page-main"><div className="section-shell product-detail-page">
     <div className="breadcrumbs"><Link href="/">Inicio</Link><span>/</span><Link href={`/categoria/${product.category}`}>{category?.name}</Link><span>/</span><span>{product.title}</span></div>
     <div className="product-detail">
-      <div className="product-gallery"><div className="product-main-image" style={{ backgroundImage: `url("${product.imageUrl}")` }} />{product.galleryUrls.length > 1 && <div className="product-thumbnails">{product.galleryUrls.map((image,index) => <div key={image+index} style={{backgroundImage:`url("${image}")`}} />)}</div>}</div>
+      <ProductGallery images={[product.imageUrl, ...product.galleryUrls]} title={product.title} />
       <div className="product-info"><div className="section-kicker">{product.brand} / {category?.name}</div><h1>{product.title}</h1><p className="product-lead">{product.shortDescription}</p><div className="detail-price">{formatCop(product.priceCop)}{product.compareAtPriceCop && <del>{formatCop(product.compareAtPriceCop)}</del>}</div>
         {product.isDemo && <div className="demo-alert"><strong>Producto de demostración</strong><span>Nombre, imágenes, precio y especificaciones son ilustrativos. No está disponible para compra.</span></div>}
         {!product.isDemo && product.stock <= 0 && <div className="demo-alert"><strong>Disponibilidad por confirmar</strong><span>Consulta el inventario antes de realizar tu pedido.</span></div>}
