@@ -12,7 +12,10 @@ const categoryTiles = [
   { slug:"accesorios", title:"Accesorios", text:"Completa tu experiencia.", Icon: Cable, number:"06" },
 ];
 
-export default async function Home() {
+type HomeProps = { searchParams: Promise<{ newsletter?: string }> };
+
+export default async function Home({ searchParams }: HomeProps) {
+  const { newsletter } = await searchParams;
   const products = await getProducts();
   const featured = products.filter((product) => product.featured).slice(0, 4);
 
@@ -64,7 +67,7 @@ export default async function Home() {
       <section className="editorial-section section-shell">
         <div className="editorial-card"><div className="editorial-copy"><span className="section-kicker">NO ES SOLO UN DISPOSITIVO</span><h2>Es todo lo que<br />puedes hacer con él.</h2><p>Encuentra tecnología que acompaña tus ideas, tu trabajo y tus momentos favoritos.</p><Link href="/catalogo" className="button button-dark">Encuentra tu próximo nivel <ArrowUpRight size={16} /></Link></div><div className="editorial-visual"><div className="editorial-ring ring-a" /><div className="editorial-ring ring-b" /><div className="editorial-orb"><Zap size={68} fill="currentColor" /></div><span className="editorial-caption">POWER YOUR EVERYDAY.</span></div><span className="editorial-index">R / 002</span></div>
       </section>
-      <section className="newsletter-section section-shell"><div><span className="section-kicker">EL FUTURO LLEGA A TU INBOX</span><h2>Entérate antes.<br /><em>Elige mejor.</em></h2></div><form className="newsletter-form" action="/api/newsletter" method="post"><label htmlFor="newsletter-email">Recibe novedades, lanzamientos y ofertas seleccionadas.</label><div className="newsletter-input"><input id="newsletter-email" type="email" name="email" placeholder="Tu correo electrónico" required /><button aria-label="Suscribirme" type="submit"><ArrowUpRight size={20} /></button></div><label className="newsletter-consent"><input type="checkbox" name="consent" value="true" required /> Acepto recibir comunicaciones comerciales y conozco la <Link href="/politicas/privacidad">política de privacidad</Link>.</label></form></section>
+      <section className="newsletter-section section-shell"><div><span className="section-kicker">EL FUTURO LLEGA A TU INBOX</span><h2>Entérate antes.<br /><em>Elige mejor.</em></h2></div><form className="newsletter-form" id="newsletter" action="/api/newsletter" method="post"><label htmlFor="newsletter-email">Recibe novedades, lanzamientos y ofertas seleccionadas.</label><div className="newsletter-input"><input id="newsletter-email" type="email" name="email" placeholder="Tu correo electrónico" required /><button aria-label="Suscribirme" type="submit"><ArrowUpRight size={20} /></button></div><label className="newsletter-consent"><input type="checkbox" name="consent" value="true" required /> Acepto recibir comunicaciones comerciales y conozco la <Link href="/politicas/privacidad">política de privacidad</Link>.</label>{newsletter === "success" && <p className="newsletter-success" role="status">¡Gracias! Tu correo quedó registrado para recibir novedades.</p>}</form></section>
     </main>
   );
 }
