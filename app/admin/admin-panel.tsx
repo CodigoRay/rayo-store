@@ -61,8 +61,8 @@ export default function AdminPanel() {
   async function createProduct(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");setNotice("");
     const slug=form.title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-    const gallery_urls=form.gallery_urls_text.split(/\\r?\\n/).map((url)=>url.trim()).filter(Boolean);
-    const specs=form.specs_text.split(/\\r?\\n/).map((row)=>{const [label,...rest]=row.split(":");return {label:label.trim(),value:rest.join(":").trim()};}).filter((spec)=>spec.label&&spec.value);
+    const gallery_urls=form.gallery_urls_text.split(/\r?\n/).map((url)=>url.trim()).filter(Boolean);
+    const specs=form.specs_text.split(/\r?\n/).map((row)=>{const [label,...rest]=row.split(":");return {label:label.trim(),value:rest.join(":").trim()};}).filter((spec)=>spec.label&&spec.value);
     const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,slug,price_cop:Number(form.price_cop),compare_at_price_cop:form.compare_at_price_cop?Number(form.compare_at_price_cop):null,stock:Number(form.stock),gallery_urls,specs})});
     const data=await response.json();
     if(!response.ok){setError(data.error||"No se pudo crear el producto.");return;}
