@@ -46,11 +46,13 @@ npm run build
 4. En Mercado Pago crea una aplicación de prueba, define MERCADOPAGO_ACCESS_TOKEN y configura el evento **Order (Mercado Pago)** en https://TU-DOMINIO/api/mercadopago/webhook.
 5. Copia la firma secreta del webhook a MERCADOPAGO_WEBHOOK_SECRET.
 6. Define RAYO_FLAT_SHIPPING_COP solo después de confirmar la tarifa logística. La recogida permanece desactivada salvo que establezcas RAYO_PICKUP_ENABLED=true.
-7. Entra en /admin y registra productos reales verificados.
+7. Define RAYO_CRON_SECRET con un secreto independiente de 32 o más caracteres y configura el cron de Hostinger cada 10 minutos hacia /api/cron/reconcile-orders usando Authorization: Bearer.
+8. Entra en /admin y registra productos reales verificados.
+9. Revisa /api/health: solo devuelve estado HTTP 200 cuando Supabase responde.
 
 ## Importante
 
-El catálogo incluido por defecto contiene productos conceptuales, con imágenes y precios ilustrativos. No hay inventario real en el repositorio. El checkout bloquea esos productos de muestra y no puede crear pagos mientras falten base de datos, credenciales de Mercado Pago, URL HTTPS y tarifa de envío. Los textos legales son borradores que requieren revisión y completar los datos reales del comercio.
+El catálogo incluido por defecto contiene productos conceptuales, con imágenes y precios ilustrativos. No hay inventario real en el repositorio. El checkout bloquea esos productos de muestra y no puede crear pagos mientras falten base de datos, credenciales de Mercado Pago, URL HTTPS y tarifa de envío. Los textos legales son borradores que requieren revisión y completar los datos reales del comercio. La tarifa plana de envío no sustituye una integración con transportista; no hay tracking, generación de guías ni financiación externa automática. El programa de retoma recoge solicitudes para revisión manual.
 
 Nunca publiques claves de Supabase, Mercado Pago ni el token de administración en GitHub o variables NEXT_PUBLIC_*.
 
