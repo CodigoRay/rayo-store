@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { CATEGORIES, getProducts } from "@/lib/catalog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
   const baseUrl = (process.env.RAYO_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const products = (await getProducts()).filter((product) => !product.isDemo && product.stock >= 0);
   const staticPaths = ["", "/catalogo", "/ayuda", "/financiacion", "/retoma", "/tiendas", "/politicas/terminos", "/politicas/privacidad", "/politicas/envios", "/politicas/garantia", "/politicas/devoluciones"];
