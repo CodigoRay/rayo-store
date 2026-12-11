@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, ShieldCheck, Truck } from "lucide-react";
@@ -9,7 +10,6 @@ import ProductCard from "@/app/components/product-card";
 import ProductGallery from "@/app/components/product-gallery";
 
 type Props = { params: Promise<{ slug: string }> };
-export async function generateStaticParams() { return (await getProducts()).map((product) => ({ slug: product.slug })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
+  await connection();
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
