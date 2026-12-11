@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { CATEGORIES, getProducts } from "@/lib/catalog";
 import CatalogExplorer from "@/app/components/catalog-explorer";
@@ -13,6 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params }: Props) {
+  await connection();
   const { slug } = await params;
   const category = CATEGORIES.find((item) => item.slug === slug);
   if (!category) notFound();
