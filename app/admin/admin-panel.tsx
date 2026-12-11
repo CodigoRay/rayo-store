@@ -15,7 +15,7 @@ export default function AdminPanel() {
   const [products,setProducts]=useState<AdminProduct[]>([]);
   const [orders,setOrders]=useState<AdminOrder[]>([]);
   const [loading,setLoading]=useState(false);
-  const [form,setForm]=useState({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
+  const [form,setForm]=useState({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",compare_at_price_cop:"",stock:"0",image_url:"",gallery_urls_text:"",short_description:"",description:"",specs_text:"",featured:false});
   const [notice,setNotice]=useState("");
   const [drafts,setDrafts]=useState<Record<string,{price_cop:string;stock:string}>>({});
 
@@ -61,10 +61,12 @@ export default function AdminPanel() {
   async function createProduct(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setError("");setNotice("");
     const slug=form.title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-    const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,slug,price_cop:Number(form.price_cop),stock:Number(form.stock)})});
+    const gallery_urls=form.gallery_urls_text.split(/\\r?\\n/).map((url)=>url.trim()).filter(Boolean);
+    const specs=form.specs_text.split(/\\r?\\n/).map((row)=>{const [label,...rest]=row.split(":");return {label:label.trim(),value:rest.join(":").trim()};}).filter((spec)=>spec.label&&spec.value);
+    const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,slug,price_cop:Number(form.price_cop),compare_at_price_cop:form.compare_at_price_cop?Number(form.compare_at_price_cop):null,stock:Number(form.stock),gallery_urls,specs})});
     const data=await response.json();
     if(!response.ok){setError(data.error||"No se pudo crear el producto.");return;}
-    setForm({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",stock:"0",image_url:"",short_description:"",description:""});
+    setForm({title:"",sku:"",category:"smartphones",brand:"",price_cop:"",compare_at_price_cop:"",stock:"0",image_url:"",gallery_urls_text:"",short_description:"",description:"",specs_text:"",featured:false});
     setNotice("Producto creado.");await refresh();
   }
   async function updateProduct(product:AdminProduct,patch:Record<string,unknown>):Promise<boolean>{
@@ -116,9 +118,13 @@ export default function AdminPanel() {
           <label>Nombre<input required value={form.title} onChange={(event)=>setForm({...form,title:event.target.value})}/></label>
           <div className="form-two"><label>SKU<input required value={form.sku} onChange={(event)=>setForm({...form,sku:event.target.value})}/></label><label>Marca<input required value={form.brand} onChange={(event)=>setForm({...form,brand:event.target.value})}/></label></div>
           <div className="form-two"><label>Categoría<select value={form.category} onChange={(event)=>setForm({...form,category:event.target.value})}>{CATEGORIES.map((category)=><option key={category.slug} value={category.slug}>{category.name}</option>)}</select></label><label>Precio COP<input type="number" min="1" step="1" required value={form.price_cop} onChange={(event)=>setForm({...form,price_cop:event.target.value})}/></label></div>
-          <div className="form-two"><label>Inventario<input type="number" min="0" step="1" required value={form.stock} onChange={(event)=>setForm({...form,stock:event.target.value})}/></label><label>Imagen HTTPS<input type="url" required placeholder="https://" value={form.image_url} onChange={(event)=>setForm({...form,image_url:event.target.value})}/></label></div>
+          <div className="form-two"><label>Precio anterior COP (opcional)<input type="number" min="1" step="1" value={form.compare_at_price_cop} onChange={(event)=>setForm({...form,compare_at_price_cop:event.target.value})}/></label><label>Inventario<input type="number" min="0" step="1" required value={form.stock} onChange={(event)=>setForm({...form,stock:event.target.value})}/></label></div>
+          <label>Imagen principal HTTPS<input type="url" required placeholder="https://" value={form.image_url} onChange={(event)=>setForm({...form,image_url:event.target.value})}/></label>
+          <label>Galería HTTPS (una URL por línea, máximo 6)<textarea rows={3} value={form.gallery_urls_text} onChange={(event)=>setForm({...form,gallery_urls_text:event.target.value})} placeholder="https://..."/></label>
+          <label>Especificaciones (una por línea: Etiqueta: Valor)<textarea rows={4} value={form.specs_text} onChange={(event)=>setForm({...form,specs_text:event.target.value})} placeholder={"Pantalla: 6,7 pulgadas\nAlmacenamiento: 256 GB"}/></label>
           <label>Descripción corta<input required maxLength={220} value={form.short_description} onChange={(event)=>setForm({...form,short_description:event.target.value})}/></label>
           <label>Descripción<textarea rows={3} value={form.description} onChange={(event)=>setForm({...form,description:event.target.value})}/></label>
+          <label className="admin-featured-check"><input type="checkbox" checked={form.featured} onChange={(event)=>setForm({...form,featured:event.target.checked})}/> Mostrar en la portada como producto destacado.</label>
           <button className="button button-primary">Guardar producto</button>
         </form>
       </section>
@@ -127,7 +133,7 @@ export default function AdminPanel() {
       </section>
     </div>
     <section className="admin-card admin-products-card"><div className="admin-card-heading"><div><span className="section-kicker">INVENTARIO Y PUBLICACIÓN</span><h3>Productos</h3></div><span>{products.length} registros</span></div>
-      {products.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio COP</th><th>Unidades</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{products.map((product)=>{const draft=productDraft(product);return <tr key={product.id}><td>{product.title}</td><td>{product.sku}</td><td><input className="admin-inline-input" aria-label={`Precio de ${product.title}`} type="number" min="1" step="1" value={draft.price_cop} onChange={(event)=>changeDraft(product,"price_cop",event.target.value)}/></td><td><input className="admin-inline-input" aria-label={`Inventario de ${product.title}`} type="number" min="0" step="1" value={draft.stock} onChange={(event)=>changeDraft(product,"stock",event.target.value)}/></td><td>{product.is_active?"Activo":"Oculto"}</td><td><div className="admin-row-actions"><button className="admin-small-action" onClick={()=>void saveProduct(product)}>Guardar</button><button className="admin-small-action" onClick={()=>void updateProduct(product,{is_active:!product.is_active})}>{product.is_active?"Ocultar":"Publicar"}</button></div></td></tr>;})}</tbody></table></div>:<p className="admin-empty">Conecta Supabase y agrega productos para comenzar.</p>}
+      {products.length?<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Producto</th><th>SKU</th><th>Precio COP</th><th>Unidades</th><th>Destacado</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{products.map((product)=>{const draft=productDraft(product);return <tr key={product.id}><td>{product.title}</td><td>{product.sku}</td><td><input className="admin-inline-input" aria-label={`Precio de ${product.title}`} type="number" min="1" step="1" value={draft.price_cop} onChange={(event)=>changeDraft(product,"price_cop",event.target.value)}/></td><td><input className="admin-inline-input" aria-label={`Inventario de ${product.title}`} type="number" min="0" step="1" value={draft.stock} onChange={(event)=>changeDraft(product,"stock",event.target.value)}/></td><td>{product.featured?"Sí":"No"}</td><td>{product.is_active?"Activo":"Oculto"}</td><td><div className="admin-row-actions"><button className="admin-small-action" onClick={()=>void saveProduct(product)}>Guardar</button><button className="admin-small-action" onClick={()=>void updateProduct(product,{featured:!product.featured})}>{product.featured?"Quitar destacado":"Destacar"}</button><button className="admin-small-action" onClick={()=>void updateProduct(product,{is_active:!product.is_active})}>{product.is_active?"Ocultar":"Publicar"}</button></div></td></tr>;})}</tbody></table></div>:<p className="admin-empty">Conecta Supabase y agrega productos para comenzar.</p>}
     </section>
     <p className="admin-footnote">Este panel usa la clave privada del servidor y APIs protegidas. Para activar operaciones necesita las tablas del esquema Supabase. Las ventas solo se consideran confirmadas después de verificar Mercado Pago.</p>
   </div>;
