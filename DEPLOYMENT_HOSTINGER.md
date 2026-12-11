@@ -62,7 +62,11 @@ El esquema habilita RLS y no da acceso público anónimo a órdenes, datos perso
 6. Haz una orden de prueba y comprueba que el webhook actualiza el pedido a paid solo después de consultar y verificar el estado real de la orden.
 7. Cuando la prueba esté validada, realiza el proceso de activación de credenciales productivas de Mercado Pago y reemplaza el token de prueba por el token de producción.
 
-La aplicación usa Orders API y requiere X-Idempotency-Key. La redirección del comprador no confirma el pago; la confirmación se realiza a través del webhook firmado y de una consulta de servidor a Mercado Pago.
+La aplicación usa Orders API y requiere X-Idempotency-Key. Cada orden tiene vigencia de 30 minutos. La redirección del comprador no confirma el pago; la confirmación se realiza a través del webhook firmado y de una consulta de servidor a Mercado Pago.
+
+### Reconciliación automática de pedidos
+
+Configura un cron en Hostinger para llamar cada 10 minutos a `https://TU-DOMINIO/api/cron/reconcile-orders` con el header `Authorization: Bearer TU_RAYO_CRON_SECRET`. Esta ruta consulta en Mercado Pago pedidos antiguos que aún reservan inventario y corrige estados cuando se perdió una notificación. El endpoint no se debe publicar ni llamar sin el secreto.
 
 ## 6. Envíos y recogida
 
