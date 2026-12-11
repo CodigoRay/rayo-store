@@ -34,8 +34,7 @@ export async function POST(request: Request) {
       ? body.gallery_urls.map((value) => asTrimmedString(value, 1000)).filter(Boolean)
       : [];
     const specs = Array.isArray(body.specs)
-      ? body.specs.slice(0, 20).map((value) => {
-          const spec = value as Record<string, unknown>;
+      ? body.specs.slice(0, 20).filter((value): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value)).map((spec) => {
           return { label: asTrimmedString(spec.label, 60), value: asTrimmedString(spec.value, 180) };
         }).filter((spec) => spec.label && spec.value)
       : [];
