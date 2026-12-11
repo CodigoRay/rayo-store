@@ -14,6 +14,7 @@ type Body = {
 };
 
 export async function POST(request: Request) {
+  let reservedOrderId: string | null = null;
   try {
     if (!isSupabaseConfigured()) return NextResponse.json({ error: "El almacenamiento de pedidos aún no está configurado. Falta conectar Supabase." }, { status: 503 });
     const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
       throw error;
     }
     if (!order?.id) throw new Error("Supabase no devolvió el identificador del pedido reservado.");
+    reservedOrderId = order.id;
 
     const origin = siteUrl.replace(/\/$/, "");
     const mpResponse = await fetch("https://api.mercadopago.com/v1/orders", {
@@ -190,6 +192,7 @@ export async function POST(request: Request) {
         method: "POST",
         body: JSON.stringify({ p_order_id: order.id }),
       }).catch((releaseError) => console.error("Could not release failed checkout inventory", releaseError));
+      reservedOrderId = null;
       await supabaseRequest(`orders?id=eq.${encodeURIComponent(order.id)}`, {
         method: "PATCH",
         body: JSON.stringify({ status: "payment_setup_failed" }),
@@ -204,10 +207,22 @@ export async function POST(request: Request) {
       body: JSON.stringify({ mp_order_id: mpPayload.id, checkout_url: mpPayload.checkout_url, status: "pending_payment" }),
       prefer: "return=minimal",
     });
+    reservedOrderId = null;
 
     return NextResponse.json({ checkoutUrl: mpPayload.checkout_url, externalReference });
   } catch (error) {
+    if (reservedOrderId) {
+      await supabaseRequest("rpc/release_rayo_order_inventory", {
+        method: "POST",
+        body: JSON.stringify({ p_order_id: reservedOrderId }),
+      }).catch((releaseError) => console.error("Could not release inventory after checkout exception", releaseError));
+      await supabaseRequest(`orders?id=eq.${encodeURIComponent(reservedOrderId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "payment_setup_failed", updated_at: new Date().toISOString() }),
+        prefer: "return=minimal",
+      }).catch((updateError) => console.error("Could not mark checkout exception", updateError));
+    }
     console.error("Checkout error", error);
-    return NextResponse.json({ error: "No fue posible preparar el checkout. Verifica la configuración e inténtalo de nuevo." }, { status: 500 });
+    return NextResponse.json({ error: "No fue posible preparar el checkout. No se completó el pago; inténtalo de nuevo o contacta a soporte." }, { status: 500 });
   }
 }
