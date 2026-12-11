@@ -52,7 +52,7 @@ npm run build
 
 ## Importante
 
-El catálogo incluido por defecto contiene productos conceptuales, con imágenes y precios ilustrativos. No hay inventario real en el repositorio. El checkout bloquea esos productos de muestra y no puede crear pagos mientras falten base de datos, credenciales de Mercado Pago, URL HTTPS y tarifa de envío. Los textos legales son borradores que requieren revisión y completar los datos reales del comercio. La tarifa plana de envío no sustituye una integración con transportista; no hay tracking, generación de guías ni financiación externa automática. El programa de retoma recoge solicitudes para revisión manual.
+El catálogo incluido por defecto contiene productos conceptuales, con imágenes y precios ilustrativos únicamente en desarrollo. En producción, si Supabase no está configurado, el catálogo queda vacío y no se publican muestras como productos reales. Las páginas de inventario consultan los datos en tiempo de petición para evitar dejar contenido de muestra prerenderizado. El checkout bloquea esos productos de muestra y no puede crear pagos mientras falten base de datos, credenciales de Mercado Pago, URL HTTPS y tarifa de envío. Los textos legales son borradores que requieren revisión y completar los datos reales del comercio. La tarifa plana de envío no sustituye una integración con transportista; no hay tracking, generación de guías ni financiación externa automática. El programa de retoma recoge solicitudes para revisión manual.
 
 Nunca publiques claves de Supabase, Mercado Pago ni el token de administración en GitHub o variables NEXT_PUBLIC_*.
 
