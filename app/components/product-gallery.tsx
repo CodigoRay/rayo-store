@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 export default function ProductGallery({ images, title }: { images: string[]; title: string }) {
-  const gallery = images.filter((image) => image.startsWith("https://"));
+  const gallery = Array.from(new Set(images.filter((image) => image.startsWith("https://"))));
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = gallery[activeIndex] ?? gallery[0];
 
