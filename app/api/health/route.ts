@@ -24,6 +24,7 @@ export async function GET() {
     publicUrl: Boolean(process.env.RAYO_SITE_URL?.startsWith("https://")),
     shipping: Boolean(process.env.RAYO_FLAT_SHIPPING_COP && /^\d+$/.test(process.env.RAYO_FLAT_SHIPPING_COP)),
     orderReconciliation: Boolean(process.env.RAYO_CRON_SECRET && process.env.RAYO_CRON_SECRET.length >= 32),
+    pickup: Boolean(process.env.RAYO_PICKUP_ENABLED === "true" && (process.env.RAYO_PICKUP_ADDRESS?.trim().length ?? 0) >= 8),
   };
   const ready = configured.database === "connected";
   return NextResponse.json({
