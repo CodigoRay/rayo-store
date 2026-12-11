@@ -283,3 +283,22 @@
 .product-thumbnail.active{border:2px solid #9ab62a;box-shadow:0 0 0 2px #d9ff3f55}
 .product-thumbnail:focus-visible{outline:2px solid #829c1c;outline-offset:3px}
 @media(max-width:760px){.product-thumbnail{width:68px;height:68px}}
+
+.admin-order-detail-row{align-items:flex-start}
+.admin-order-detail-row>div:first-child{gap:6px;line-height:1.5}
+.admin-order-detail-row>div:first-child small{white-space:normal;line-height:1.55}
+.admin-trade-in-list{display:flex;flex-direction:column}
+.admin-trade-in-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+.admin-trade-in-row>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.admin-trade-in-row strong{font-size:10px}
+.admin-trade-in-row span,.admin-trade-in-row small{font-size:8px;line-height:1.6;color:#858d93;overflow-wrap:anywhere}
+.admin-trade-in-row p{font-size:9px;color:#5c646a;line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-trade-in-row label{display:flex;flex-direction:column;gap:6px;font-size:8px;font-weight:800;color:#596168}
+.admin-trade-in-row select{height:34px;width:100%;border:1px solid var(--line);background:#fff;padding:0 8px;font:9px var(--sans);color:#30373c}
+.payment-result-summary{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 22px;margin:0 0 22px;border:1px solid #ffffff22;background:#ffffff0a}
+.payment-result-summary span,.payment-result-summary small{font-size:9px;color:#b8bdc1}
+.payment-result-summary strong{font-size:13px;color:#fff}
+.payment-result-summary code{margin:0;background:transparent;padding:0;color:#fff}
+.payment-result-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:1px solid #ffffff45;color:#fff;font-size:10px;font-weight:800;margin-top:12px}
+.payment-result-link:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:760px){.admin-trade-in-row{grid-template-columns:1fr}.admin-order-detail-row{flex-direction:row}}
