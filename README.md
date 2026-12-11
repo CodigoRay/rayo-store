@@ -16,7 +16,7 @@ Ecommerce de tecnología con identidad propia: negro grafito, blanco y verde lim
 2. **Catálogo:** categorías, búsqueda, filtros, ordenamiento y tarjetas.
 3. **Productos:** fichas por slug, galería, especificaciones y productos relacionados.
 4. **Compras:** bolsa persistente, validación de servidor, órdenes Mercado Pago y webhook firmado.
-5. **Administración:** sesión HTTP-only, alta/activación de productos y consulta de pedidos.
+5. **Administración:** sesión HTTP-only, alta/edición de productos destacados, detalle de pedidos para despacho y seguimiento de solicitudes de retoma.
 6. **Lanzamiento:** esquema Supabase con RLS, metadatos, sitemap/robots, cabeceras de seguridad, CI y guía Hostinger.
 
 ## Desarrollo local
