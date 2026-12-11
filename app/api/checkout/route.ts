@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
     const customer = {
       name: asTrimmedString(body.customer?.name, 100),
-      email: asTrimmedString(body.customer?.email, 160).toLowerCase(),
+      email: asTrimmedString(body.customer?.email, 128).toLowerCase(),
       phone: asTrimmedString(body.customer?.phone, 24),
     };
     if (customer.name.length < 3 || !isValidEmail(customer.email) || customer.phone.length < 7) {
@@ -116,7 +116,11 @@ export async function POST(request: Request) {
             total_cop: totalCop,
             items: orderItems,
           },
-          p_items: normalizedItems.map(({ sku, quantity }) => ({ sku, quantity })),
+          p_items: normalizedItems.map(({ sku, quantity, unit_price }) => ({
+            sku,
+            quantity,
+            unit_price_cop: unit_price,
+          })),
         }),
       });
     } catch (error) {
@@ -146,7 +150,12 @@ export async function POST(request: Request) {
         total_amount: String(totalCop),
         external_reference: externalReference,
         description: `Pedido Rayo Store ${externalReference}`,
-        payer: { email: customer.email, name: customer.name },
+        payer: {
+          email: customer.email,
+          first_name: customer.name.split(/\\s+/)[0] ?? customer.name,
+          last_name: customer.name.split(/\\s+/).slice(1).join(" ") || undefined,
+        },
+        expiration_time: "PT30M",
         items: [
           ...normalizedItems.map((item) => ({
             title: item.title,
