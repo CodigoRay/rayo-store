@@ -126,6 +126,9 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
+      if (message.includes("PRODUCT_PRICE_CHANGED")) {
+        return NextResponse.json({ error: "El precio de uno de los productos cambió mientras preparábamos el pedido. Actualiza el catálogo e inténtalo de nuevo." }, { status: 409 });
+      }
       if (message.includes("STOCK_UNAVAILABLE")) {
         return NextResponse.json({ error: "Uno de los productos acaba de quedarse sin unidades suficientes. Actualiza la bolsa e inténtalo de nuevo." }, { status: 409 });
       }
