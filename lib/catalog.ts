@@ -167,8 +167,9 @@ export async function getProducts(): Promise<Product[]> {
       { cache: "no-store" }
     );
     return rows.map(mapDatabaseProduct);
-  } catch {
-    return DEMO_PRODUCTS;
+  } catch (error) {
+    console.error("Rayo Store catalog database request failed", error);
+    return [];
   }
 }
 
