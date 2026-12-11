@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { getProducts } from "@/lib/catalog";
 import CheckoutForm from "./checkout-form";
 
 export const metadata: Metadata = { title: "Checkout seguro" };
 
 export default async function CheckoutPage() {
+  await connection();
   const rawShipping = process.env.RAYO_FLAT_SHIPPING_COP ?? "";
   const parsedShipping = /^\d+$/.test(rawShipping) ? Number(rawShipping) : Number.NaN;
   const shippingFeeCop = Number.isSafeInteger(parsedShipping) && parsedShipping >= 0 ? parsedShipping : null;
