@@ -302,3 +302,8 @@
 .payment-result-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:1px solid #ffffff45;color:#fff;font-size:10px;font-weight:800;margin-top:12px}
 .payment-result-link:hover{border-color:var(--accent);color:var(--accent)}
 @media(max-width:760px){.admin-trade-in-row{grid-template-columns:1fr}.admin-order-detail-row{flex-direction:row}}
+
+
+.pickup-address{display:flex;flex-direction:column;gap:7px;padding:14px 16px;border:1px solid var(--line);background:#f7f9ef;margin-top:3px}
+.pickup-address strong{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#71851c}
+.pickup-address span{font-size:11px;line-height:1.65;color:#4c555b}
