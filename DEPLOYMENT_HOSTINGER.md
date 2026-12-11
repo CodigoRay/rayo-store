@@ -39,6 +39,7 @@ Configura en Hostinger → aplicación → Environment variables:
 - RAYO_CRON_SECRET: secreto distinto de al menos 32 caracteres para reconciliación automática de pedidos.
 - RAYO_FLAT_SHIPPING_COP: tarifa de envío confirmada en COP.
 - RAYO_PICKUP_ENABLED: false salvo que exista un punto real de recogida.
+- RAYO_PICKUP_ADDRESS: dirección física verificada; la recogida no aparecerá si está vacía.
 
 No subas .env.local ni credenciales al repositorio.
 
@@ -79,7 +80,7 @@ Esta ruta consulta en Mercado Pago pedidos antiguos que aún reservan inventario
 
 RAYO_FLAT_SHIPPING_COP permite una tarifa plana configurada manualmente. No es una integración con transportista ni genera guías. Si necesitas tarifas en tiempo real, tracking o etiquetas, integra el operador logístico y cambia el endpoint de checkout antes de anunciar ese servicio.
 
-La recogida se mantiene desactivada por defecto. Habilítala solo después de confirmar dirección, horario, personal y procedimiento de entrega.
+La recogida se mantiene desactivada por defecto. Para activarla, define RAYO_PICKUP_ENABLED=true y RAYO_PICKUP_ADDRESS con una dirección física real de al menos 8 caracteres, después de confirmar horario, personal y procedimiento de entrega.
 
 ## 7. Checklist previo a abrir ventas
 
