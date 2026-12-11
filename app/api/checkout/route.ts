@@ -43,7 +43,8 @@ export async function POST(request: Request) {
     const shippingMethod = body.shipping?.method === "pickup" ? "pickup" : "delivery";
     let shippingCop = 0;
     if (shippingMethod === "pickup") {
-      if (process.env.RAYO_PICKUP_ENABLED !== "true") return NextResponse.json({ error: "La recogida todavía no está habilitada. Selecciona envío nacional." }, { status: 400 });
+      const pickupAddress = process.env.RAYO_PICKUP_ADDRESS?.trim() ?? "";
+      if (process.env.RAYO_PICKUP_ENABLED !== "true" || pickupAddress.length < 8) return NextResponse.json({ error: "La recogida no está habilitada con una dirección real. Selecciona envío nacional." }, { status: 400 });
     } else {
       const configuredShipping = process.env.RAYO_FLAT_SHIPPING_COP;
       if (!configuredShipping || !/^\d+$/.test(configuredShipping)) {
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
             buyer_email: customer.email,
             buyer_phone: customer.phone,
             shipping_method: shippingMethod,
-            shipping_address: { city, address },
+            shipping_address: shippingMethod === "pickup" ? { pickup_location: process.env.RAYO_PICKUP_ADDRESS?.trim() } : { city, address },
             subtotal_cop: subtotalCop,
             shipping_cop: shippingCop,
             total_cop: totalCop,
