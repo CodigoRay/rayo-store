@@ -77,24 +77,36 @@ export async function POST(request: Request) {
       order.status === "processed" &&
       order.status_detail === "accredited" &&
       Math.round(paidTotal) === Number(localOrder.total_cop);
-    const cancelled = order.status === "cancelled" || order.status === "canceled";
-    const nextStatus = localOrder.status === "paid"
-      ? "paid"
-      : paid
+    const releasedStatuses = ["canceled", "cancelled", "expired", "failed"];
+    const settledStatuses = ["refunded", "partially_refunded", "charged_back"];
+    const mustRelease = releasedStatuses.includes(order.status ?? "");
+    const mustCommit = paid || settledStatuses.includes(order.status ?? "");
+    const nextStatus =
+      order.status === "processed" && paid
         ? "paid"
-        : cancelled
-          ? "cancelled"
-          : "payment_processing";
+        : order.status === "expired"
+          ? "expired"
+          : order.status === "failed"
+            ? "payment_failed"
+            : order.status === "canceled" || order.status === "cancelled"
+              ? "cancelled"
+              : order.status === "refunded"
+                ? "refunded"
+                : order.status === "partially_refunded"
+                  ? "partially_refunded"
+                  : order.status === "charged_back"
+                    ? "charged_back"
+                    : "payment_processing";
 
-    if (paid && localOrder.status !== "paid") {
+    if (mustCommit && localOrder.status !== "paid") {
       const committed = await supabaseRequest<boolean>("rpc/commit_rayo_order_inventory", {
         method: "POST",
         body: JSON.stringify({ p_order_id: localOrder.id }),
       });
       if (!committed) {
-        return NextResponse.json({ error: "No se pudo confirmar la reserva de inventario." }, { status: 409 });
+        return NextResponse.json({ error: "La reserva de inventario ya no está activa; el pedido necesita conciliación manual." }, { status: 409 });
       }
-    } else if (cancelled && localOrder.status !== "paid") {
+    } else if (mustRelease && localOrder.status !== "paid") {
       await supabaseRequest<boolean>("rpc/release_rayo_order_inventory", {
         method: "POST",
         body: JSON.stringify({ p_order_id: localOrder.id }),
