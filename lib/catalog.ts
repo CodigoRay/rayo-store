@@ -160,7 +160,7 @@ function mapDatabaseProduct(row: Record<string, unknown>): Product {
 
 export async function getProducts(): Promise<Product[]> {
   const { isSupabaseConfigured, supabaseRequest } = await import("./supabase");
-  if (!isSupabaseConfigured()) return DEMO_PRODUCTS;
+  if (!isSupabaseConfigured()) return process.env.NODE_ENV === "production" ? [] : DEMO_PRODUCTS;
   try {
     const rows = await supabaseRequest<Record<string, unknown>[]>(
       "products?select=*&is_active=eq.true&order=featured.desc,created_at.desc",
