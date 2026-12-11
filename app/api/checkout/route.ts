@@ -157,8 +157,8 @@ export async function POST(request: Request) {
         description: `Pedido Rayo Store ${externalReference}`,
         payer: {
           email: customer.email,
-          first_name: customer.name.split(/\\s+/)[0] ?? customer.name,
-          last_name: customer.name.split(/\\s+/).slice(1).join(" ") || undefined,
+          first_name: customer.name.split(/\s+/)[0] ?? customer.name,
+          last_name: customer.name.split(/\s+/).slice(1).join(" ") || undefined,
         },
         expiration_time: "PT30M",
         items: [
