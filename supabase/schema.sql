@@ -34,7 +34,7 @@ create table if not exists public.orders (
   mp_order_id text unique,
   checkout_url text,
   payment_provider text not null default 'mercadopago',
-  status text not null default 'payment_initializing' check (status in ('payment_initializing','payment_setup_failed','pending_payment','payment_processing','paid','cancelled')),
+  status text not null default 'payment_initializing' check (status in ('payment_initializing','payment_setup_failed','pending_payment','payment_processing','paid','cancelled','expired','payment_failed','refunded','partially_refunded','charged_back')),
   inventory_state text not null default 'reserved' check (inventory_state in ('reserved','committed','released')),
   payment_status_detail text,
   buyer_name text not null,
@@ -50,6 +50,15 @@ create table if not exists public.orders (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Keep the order-state constraint current when this schema is applied again.
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders
+  add constraint orders_status_check
+  check (status in ('payment_initializing','payment_setup_failed','pending_payment','payment_processing','paid','cancelled','expired','payment_failed','refunded','partially_refunded','charged_back'));
+
+alter table public.trade_in_requests
+  add column if not exists consent boolean not null default false;
 
 create index if not exists orders_status_created_idx on public.orders (status, created_at desc);
 create index if not exists orders_buyer_email_idx on public.orders (buyer_email);
@@ -73,6 +82,7 @@ create table if not exists public.trade_in_requests (
   device_storage text,
   device_condition text not null,
   notes text,
+  consent boolean not null default false,
   status text not null default 'received' check (status in ('received','reviewing','quoted','closed')),
   created_at timestamptz not null default now()
 );
@@ -142,7 +152,137 @@ begin
   loop
     v_sku := coalesce(v_item->>'sku','');
     v_quantity := (v_item->>'quantity')::integer;
-    if v_sku = '' or v_quantity < 1 or v_quantity > 20 then
+    if v_sku = '' or v_quantity < 1 or v_quantity > 20 or coalesce(v_item->>'unit_price_cop','') !~ '^\\d+
+  end loop;
+
+  insert into public.orders (
+    external_reference,
+    idempotency_key,
+    status,
+    inventory_state,
+    payment_provider,
+    buyer_name,
+    buyer_email,
+    buyer_phone,
+    shipping_method,
+    shipping_address,
+    subtotal_cop,
+    shipping_cop,
+    total_cop,
+    items
+  ) values (
+    p_order->>'external_reference',
+    p_order->>'idempotency_key',
+    'payment_initializing',
+    'reserved',
+    'mercadopago',
+    p_order->>'buyer_name',
+    p_order->>'buyer_email',
+    p_order->>'buyer_phone',
+    p_order->>'shipping_method',
+    coalesce(p_order->'shipping_address','{}'::jsonb),
+    (p_order->>'subtotal_cop')::bigint,
+    (p_order->>'shipping_cop')::bigint,
+    (p_order->>'total_cop')::bigint,
+    coalesce(p_order->'items','[]'::jsonb)
+  )
+  returning id into v_order_id;
+
+  return jsonb_build_object('id',v_order_id,'inventory_state','reserved');
+end;
+$$;
+
+-- Release a reservation exactly once. Repeated webhook delivery cannot inflate stock.
+create or replace function public.release_rayo_order_inventory(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_items jsonb;
+  v_inventory_state text;
+  v_item jsonb;
+  v_sku text;
+  v_quantity integer;
+begin
+  select items, inventory_state
+    into v_items, v_inventory_state
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    return false;
+  end if;
+
+  if v_inventory_state <> 'reserved' then
+    return v_inventory_state = 'released';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(coalesce(v_items,'[]'::jsonb))
+  loop
+    v_sku := coalesce(v_item->>'sku','');
+    v_quantity := (v_item->>'quantity')::integer;
+    update public.products
+       set stock = stock + v_quantity,
+           updated_at = now()
+     where sku = v_sku;
+  end loop;
+
+  update public.orders
+     set inventory_state = 'released',
+         updated_at = now()
+   where id = p_order_id;
+
+  return true;
+end;
+$$;
+
+-- Commit a reservation after Mercado Pago has independently confirmed payment.
+create or replace function public.commit_rayo_order_inventory(p_order_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_inventory_state text;
+begin
+  select inventory_state
+    into v_inventory_state
+    from public.orders
+   where id = p_order_id
+   for update;
+
+  if not found then
+    return false;
+  end if;
+
+  if v_inventory_state = 'committed' then
+    return true;
+  end if;
+
+  if v_inventory_state <> 'reserved' then
+    return false;
+  end if;
+
+  update public.orders
+     set inventory_state = 'committed',
+         updated_at = now()
+   where id = p_order_id;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.create_rayo_order_with_inventory(jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.release_rayo_order_inventory(uuid) from public, anon, authenticated;
+revoke all on function public.commit_rayo_order_inventory(uuid) from public, anon, authenticated;
+grant execute on function public.create_rayo_order_with_inventory(jsonb,jsonb) to service_role;
+grant execute on function public.release_rayo_order_inventory(uuid) to service_role;
+grant execute on function public.commit_rayo_order_inventory(uuid) to service_role;
+ then
       raise exception 'INVALID_ORDER_ITEM';
     end if;
 
@@ -151,9 +291,13 @@ begin
            updated_at = now()
      where sku = v_sku
        and is_active = true
+       and price_cop = (v_item->>'unit_price_cop')::bigint
        and stock >= v_quantity;
 
     if not found then
+      if exists (select 1 from public.products where sku = v_sku and is_active = true and price_cop <> (v_item->>'unit_price_cop')::bigint) then
+        raise exception 'PRODUCT_PRICE_CHANGED:%', v_sku;
+      end if;
       raise exception 'STOCK_UNAVAILABLE:%', v_sku;
     end if;
   end loop;
