@@ -22,7 +22,7 @@ export async function GET() {
     mercadoPagoWebhook: Boolean(process.env.MERCADOPAGO_WEBHOOK_SECRET),
     admin: Boolean(process.env.RAYO_ADMIN_TOKEN && process.env.RAYO_ADMIN_TOKEN.length >= 32),
     publicUrl: Boolean(process.env.RAYO_SITE_URL?.startsWith("https://")),
-    shipping: Boolean(process.env.RAYO_FLAT_SHIPPING_COP && /^\\d+$/.test(process.env.RAYO_FLAT_SHIPPING_COP)),
+    shipping: Boolean(process.env.RAYO_FLAT_SHIPPING_COP && /^\d+$/.test(process.env.RAYO_FLAT_SHIPPING_COP)),
     orderReconciliation: Boolean(process.env.RAYO_CRON_SECRET && process.env.RAYO_CRON_SECRET.length >= 32),
   };
   const ready = configured.database === "connected";
