@@ -10,7 +10,8 @@ export default async function CheckoutPage() {
   const rawShipping = process.env.RAYO_FLAT_SHIPPING_COP ?? "";
   const parsedShipping = /^\d+$/.test(rawShipping) ? Number(rawShipping) : Number.NaN;
   const shippingFeeCop = Number.isSafeInteger(parsedShipping) && parsedShipping >= 0 ? parsedShipping : null;
-  const pickupEnabled = process.env.RAYO_PICKUP_ENABLED === "true";
+  const pickupAddress = process.env.RAYO_PICKUP_ADDRESS?.trim() ?? "";
+  const pickupEnabled = process.env.RAYO_PICKUP_ENABLED === "true" && pickupAddress.length >= 8;
 
   return (
     <main className="page-main">
@@ -24,6 +25,7 @@ export default async function CheckoutPage() {
           products={await getProducts()}
           shippingFeeCop={shippingFeeCop}
           pickupEnabled={pickupEnabled}
+          pickupAddress={pickupEnabled ? pickupAddress : ""}
         />
       </div>
     </main>
