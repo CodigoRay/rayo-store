@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Cable, Headphones, Laptop, ShieldCheck, Smartphone, Tablet, Truck, Watch, Zap } from "lucide-react";
 import { getProducts } from "@/lib/catalog";
 import ProductCard from "./components/product-card";
@@ -15,6 +16,7 @@ const categoryTiles = [
 type HomeProps = { searchParams: Promise<{ newsletter?: string }> };
 
 export default async function Home({ searchParams }: HomeProps) {
+  await connection();
   const { newsletter } = await searchParams;
   const products = await getProducts();
   const featured = products.filter((product) => product.featured).slice(0, 4);
